@@ -1,0 +1,137 @@
+[
+  {
+    "name": "line_reach_3_nl",
+    "prompt": "You are helping a user plan movement on a one-dimensional line. The state has an integer position starting at 0. The goal is to reach position 3 or higher. The agent may move right by 1, or move left by 1 only when position is greater than 0. Each move has a small cost. Create a Silva world model that lets MCTS find a short valid route to the goal.",
+    "initial_state": {"position": 0},
+    "reference_domain": {
+      "actions": [
+        {
+          "action_id": "right",
+          "action": {"move": 1},
+          "effects": [{"op": "increment", "path": "/position", "value": 1}],
+          "prior": 0.8
+        },
+        {
+          "action_id": "left",
+          "action": {"move": -1},
+          "effects": [{"op": "decrement", "path": "/position", "value": 1}],
+          "prior": 0.2,
+          "when": {"all": [{"path": "/position", "op": "gt", "value": 0}]}
+        }
+      ],
+      "terminal": {"all": [{"path": "/position", "op": "gte", "value": 3}]},
+      "reward": {"default": -0.01, "terminal": 1.0}
+    },
+    "iterations": 100,
+    "expected_first_action": "right",
+    "expected_terminal": true,
+    "expected_max_steps": 3,
+    "expected_min_value": 0.9
+  },
+  {
+    "name": "safe_route_nl",
+    "prompt": "A user is choosing a route through a tiny dungeon. The state tracks location and health. Starting at 'start' with health 5, there is a high-prior route through 'trap' that costs 3 health, and a safer route through 'safe' with no health cost. Both then reach 'goal'. The goal is reaching 'goal' while preferring preserved health. Create a Silva world model that searches this tradeoff.",
+    "initial_state": {"location": "start", "health": 5},
+    "reference_domain": {
+      "actions": [
+        {
+          "action_id": "start_to_trap",
+          "action": {"move": "trap"},
+          "effects": [
+            {"op": "set", "path": "/location", "value": "trap"},
+            {"op": "decrement", "path": "/health", "value": 3}
+          ],
+          "prior": 0.7,
+          "when": {"all": [{"path": "/location", "op": "eq", "value": "start"}]}
+        },
+        {
+          "action_id": "start_to_safe",
+          "action": {"move": "safe"},
+          "effects": [{"op": "set", "path": "/location", "value": "safe"}],
+          "prior": 0.3,
+          "when": {"all": [{"path": "/location", "op": "eq", "value": "start"}]}
+        },
+        {
+          "action_id": "trap_to_goal",
+          "action": {"move": "goal"},
+          "effects": [{"op": "set", "path": "/location", "value": "goal"}],
+          "prior": 1.0,
+          "when": {"all": [{"path": "/location", "op": "eq", "value": "trap"}]}
+        },
+        {
+          "action_id": "safe_to_goal",
+          "action": {"move": "goal"},
+          "effects": [{"op": "set", "path": "/location", "value": "goal"}],
+          "prior": 1.0,
+          "when": {"all": [{"path": "/location", "op": "eq", "value": "safe"}]}
+        }
+      ],
+      "terminal": {"all": [{"path": "/location", "op": "eq", "value": "goal"}]},
+      "reward": {
+        "default": -0.01,
+        "terminal": 1.0,
+        "rules": [
+          {"value": 0.5, "when": {"all": [{"path": "/health", "op": "gte", "value": 5}]}},
+          {"value": -0.5, "when": {"all": [{"path": "/health", "op": "lte", "value": 2}]}}
+        ]
+      }
+    },
+    "iterations": 200,
+    "expected_first_action": "start_to_safe",
+    "expected_terminal": true,
+    "expected_max_steps": 2,
+    "expected_min_value": 1.0
+  },
+  {
+    "name": "key_before_door_nl",
+    "prompt": "A user needs a simple key-door planner. The state tracks room and whether the agent has a key. Starting in 'foyer' without a key, the agent can go to a key room to collect the key, or waste time in a dead end. The locked goal room should only be reachable from the key room when has_key is true. Create a Silva world model that finds the key-first route.",
+    "initial_state": {"room": "foyer", "has_key": false},
+    "reference_domain": {
+      "actions": [
+        {
+          "action_id": "foyer_to_key_room",
+          "action": {"move": "key_room"},
+          "effects": [
+            {"op": "set", "path": "/room", "value": "key_room"},
+            {"op": "set", "path": "/has_key", "value": true}
+          ],
+          "prior": 0.6,
+          "when": {"all": [{"path": "/room", "op": "eq", "value": "foyer"}]}
+        },
+        {
+          "action_id": "foyer_to_dead_end",
+          "action": {"move": "dead_end"},
+          "effects": [{"op": "set", "path": "/room", "value": "dead_end"}],
+          "prior": 0.4,
+          "when": {"all": [{"path": "/room", "op": "eq", "value": "foyer"}]}
+        },
+        {
+          "action_id": "key_room_to_goal",
+          "action": {"move": "goal"},
+          "effects": [{"op": "set", "path": "/room", "value": "goal"}],
+          "prior": 1.0,
+          "when": {
+            "all": [
+              {"path": "/room", "op": "eq", "value": "key_room"},
+              {"path": "/has_key", "op": "eq", "value": true}
+            ]
+          }
+        },
+        {
+          "action_id": "dead_end_to_foyer",
+          "action": {"move": "foyer"},
+          "effects": [{"op": "set", "path": "/room", "value": "foyer"}],
+          "prior": 1.0,
+          "when": {"all": [{"path": "/room", "op": "eq", "value": "dead_end"}]}
+        }
+      ],
+      "terminal": {"all": [{"path": "/room", "op": "eq", "value": "goal"}]},
+      "reward": {"default": -0.02, "terminal": 1.0}
+    },
+    "iterations": 200,
+    "expected_first_action": "foyer_to_key_room",
+    "expected_terminal": true,
+    "expected_max_steps": 2,
+    "expected_min_value": 0.8
+  }
+]

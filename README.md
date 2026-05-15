@@ -196,7 +196,41 @@ Each scenario is scored on:
 
 This is the **Silva engine score**: it answers whether the search engine behaves well when the world model is already correct.
 
-A future benchmark should separately track the **LLM + Silva score**: give the LLM a natural-language problem, ask it to author a Silva world model, run Silva, and score the resulting plan with an independent reference evaluator. Keeping those scoreboards separate makes failures easier to diagnose: either the world model was wrong, or the search engine mishandled a good model.
+Silva also includes a first **LLM world-model authoring benchmark** scaffold:
+
+```bash
+uv run mcp-silva-authoring-bench --export-prompts
+uv run mcp-silva-authoring-bench --references
+uv run mcp-silva-authoring-bench --submissions submissions.json
+```
+
+The authoring benchmark lives in `src/mcp_silva/benchmarks/authoring_scenarios.json`. It gives the LLM natural-language planning tasks and asks it to return Silva `domain` JSON. The benchmark then runs Silva against the submitted domain and scores the resulting plan with the same objective checks as the engine benchmark.
+
+Expected submission format:
+
+```json
+{
+  "line_reach_3_nl": {
+    "actions": [
+      {
+        "action_id": "right",
+        "action": {"move": 1},
+        "effects": [{"op": "increment", "path": "/position", "value": 1}]
+      }
+    ],
+    "terminal": {"all": [{"path": "/position", "op": "gte", "value": 3}]},
+    "reward": {"default": -0.01, "terminal": 1.0}
+  }
+}
+```
+
+For paper-style evaluation, keep three scoreboards separate:
+
+- **LLM alone:** ask the model for a final plan directly, then score the plan with a reference evaluator.
+- **Structured LLM:** ask the model to reason in a structured format, but without Silva search.
+- **LLM + Silva:** ask the model to author a Silva world model, run Silva, and score Silva's best path.
+
+The current repository implements the engine score and the LLM+Silva domain-submission score. The LLM-alone and structured-LLM arms should use the same natural-language prompts and independent reference checks so the comparison measures planning quality rather than prompt formatting.
 
 ## Development
 

@@ -35,6 +35,7 @@ dependencies = [
 
 [project.scripts]
 mcp-silva = "mcp_silva.server:main"
+mcp-silva-authoring-bench = "mcp_silva.benchmarks.authoring:main"
 mcp-silva-bench = "mcp_silva.benchmarks.gridworld:main"
 
 [tool.uv]
